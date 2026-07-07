@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard - IBU SSSD</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 230px;
+      flex-shrink: 0;
+      background: #1e293b;
+      border-right: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 10;
+    }
+    .sidebar-logo {
+      color: #6366f1;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid #334155;
+    }
+    .nav-section {
+      font-size: 0.7rem;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin: 1rem 0 0.4rem 0.4rem;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      border: none;
+      background: none;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+      margin-bottom: 0.1rem;
+    }
+    .nav-btn:hover  { background: rgba(99,102,241,0.1); color: #f1f5f9; }
+    .nav-btn.active { background: rgba(99,102,241,0.15); color: #6366f1; }
+    .nav-btn.danger { color: #ef4444; }
+    .nav-btn.danger:hover { background: rgba(239,68,68,0.1); }
+
+    .sidebar-bottom { margin-top: auto; }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.65rem 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      margin-bottom: 0.75rem;
+    }
+    .avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #6366f1;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .user-name { font-size: 0.88rem; font-weight: 600; }
+    .user-role { font-size: 0.75rem; color: #64748b; }
+
+    .main {
+      margin-left: 230px;
+      flex: 1;
+      padding: 2rem;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header { margin-bottom: 1.75rem; }
+    .page-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.25rem; }
+    .page-sub   { color: #94a3b8; font-size: 0.88rem; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .stat-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+    .stat-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
+    .stat-val   { font-size: 1.6rem; font-weight: 700; }
+    .c-green  { color: #22c55e; }
+    .c-indigo { color: #6366f1; }
+    .c-red    { color: #ef4444; }
+    .c-amber  { color: #f59e0b; }
+
+    .table-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #334155;
+    }
+    .table-title { font-size: 0.95rem; font-weight: 600; }
+    .search-input {
+      padding: 0.4rem 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      color: #f1f5f9;
+      font-size: 0.85rem;
+      outline: none;
+      width: 200px;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: #6366f1; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      font-size: 0.75rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      padding: 0.7rem 1.25rem;
+      text-align: left;
+      background: #162032;
+      border-bottom: 1px solid #334155;
+    }
+    td {
+      padding: 0.85rem 1.25rem;
+      font-size: 0.88rem;
+      border-bottom: 1px solid #1e2d3f;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(99,102,241,0.03); }
+
+    .badge {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-admin   { background: rgba(99,102,241,0.15); color: #818cf8; }
+    .badge-user    { background: rgba(100,116,139,0.15); color: #94a3b8; }
+    .badge-active  { background: rgba(34,197,94,0.15);  color: #22c55e; }
+    .badge-blocked { background: rgba(239,68,68,0.15);  color: #ef4444; }
+
+    .act-btn {
+      padding: 0.28rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: none;
+      color: #94a3b8;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .act-btn.block   { color: #ef4444; }
+    .act-btn.block:hover   { border-color: #ef4444; background: rgba(239,68,68,0.08); }
+    .act-btn.unblock { color: #22c55e; }
+    .act-btn.unblock:hover { border-color: #22c55e; background: rgba(34,197,94,0.08); }
+    .act-btn.revoke  { color: #ef4444; }
+    .act-btn.revoke:hover  { border-color: #ef4444; background: rgba(239,68,68,0.08); }
+
+    .session-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+    }
+    .session-ua   { font-size: 0.88rem; margin-bottom: 0.25rem; }
+    .session-meta { font-size: 0.78rem; color: #64748b; }
+
+    .filters { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+
+    .pager { display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; }
+    .page-btn {
+      padding: 0.35rem 0.8rem;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: none;
+      color: #94a3b8;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: #6366f1; color: #6366f1; }
+    .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-info { font-size: 0.82rem; color: #64748b; }
+
+    .btn-primary {
+      padding: 0.6rem 1.4rem;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover:not(:disabled) { background: #4f46e5; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger {
+      padding: 0.6rem 1.4rem;
+      background: transparent;
+      color: #ef4444;
+      border: 1px solid #ef4444;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.1); }
+
+    .empty { text-align: center; padding: 2.5rem; color: #475569; font-size: 0.88rem; }
+    .spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid #334155;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.75rem;
+      max-width: 380px; width: 90%;
+    }
+    .modal h3 { margin-bottom: 0.5rem; }
+    .modal p  { color: #94a3b8; font-size: 0.88rem; margin-bottom: 1.25rem; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; }
+    .btn-ghost {
+      padding: 0.55rem 1.2rem;
+      background: none;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-ghost:hover { border-color: #6366f1; color: #f1f5f9; }
+
+    #toast-container {
+      position: fixed; top: 1.25rem; right: 1.25rem;
+      z-index: 9999; display: flex; flex-direction: column; gap: 0.5rem;
+    }
+    .toast {
+      display: flex; align-items: flex-start; gap: 0.75rem;
+      padding: 0.85rem 1rem; border-radius: 10px;
+      background: #1e293b; border: 1px solid #334155;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      min-width: 280px; max-width: 360px;
+      font-size: 0.88rem; animation: toastIn 0.25s ease;
+    }
+    .toast.success { border-color: #22c55e; }
+    .toast.error   { border-color: #ef4444; }
+    .toast.warn    { border-color: #f59e0b; }
+    .toast-icon  { font-size: 1.1rem; flex-shrink: 0; }
+    .toast-body  { flex: 1; }
+    .toast-title { color: #f1f5f9; font-weight: 600; margin-bottom: 0.1rem; }
+    .toast-msg   { color: #94a3b8; font-size: 0.82rem; }
+    .toast-close { background: none; border: none; color: #64748b; cursor: pointer; font-size: 1rem; }
+    @keyframes toastIn { from{opacity:0;transform:translateX(16px);}to{opacity:1;transform:translateX(0);} }
+
+    /* ── Change Password styles ── */
+    .section-heading {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+    .section-sub {
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+    .form-field { margin-bottom: 1rem; }
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+    }
+    .form-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      color: #f1f5f9;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-input:focus { border-color: #6366f1; }
+    .form-input.field-error { border-color: #ef4444; }
+
+    .pw-strength-wrap { margin-top: 0.45rem; }
+    .pw-strength-track {
+      height: 3px;
+      border-radius: 999px;
+      background: #334155;
+      overflow: hidden;
+    }
+    .pw-strength-bar {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    .pw-strength-label {
+      font-size: 0.72rem;
+      margin-top: 0.3rem;
+      color: #64748b;
+    }
+
+    .field-hint {
+      font-size: 0.76rem;
+      margin-top: 0.3rem;
+      color: #ef4444;
+      display: none;
+    }
+    .field-hint.visible { display: block; }
+
+    .server-errors {
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+    .server-errors.visible { display: block; }
+    .server-errors ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .server-errors li {
+      font-size: 0.82rem;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .server-errors li::before { content: '⚠'; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div class="overlay" id="modal">
+    <div class="modal">
+      <h3 id="modalTitle">Confirm</h3>
+      <p id="modalMsg">Are you sure?</p>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-danger" id="modalOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar">
+    <div class="sidebar-logo">IBU SSSD</div>
+
+    <div class="nav-section">General</div>
+    <button class="nav-btn active" onclick="nav('overview',this)">📊 Overview</button>
+    <button class="nav-btn"        onclick="nav('sessions',this)">🔑 Sessions</button>
+    <button class="nav-btn"        onclick="nav('devices',this)">📱 Trusted Devices</button>
+    <button class="nav-btn"        onclick="nav('profile',this)">👤 Profile</button>
+
+    <div class="nav-section" id="adminLabel" style="display:none">Admin</div>
+    <button class="nav-btn" id="navUsers"    style="display:none" onclick="nav('users',this)">👥 Users</button>
+    <button class="nav-btn" id="navLogs"     style="display:none" onclick="nav('logs',this)">📋 Audit Logs</button>
+    <button class="nav-btn" id="navReserved" style="display:none" onclick="nav('reserved',this)">🚫 Reserved Names</button>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="avatar" id="avatarEl">?</div>
+        <div>
+          <div class="user-name" id="sidebarName">Loading...</div>
+          <div class="user-role" id="sidebarRole">—</div>
+        </div>
+      </div>
+      <button class="nav-btn danger" onclick="confirmLogout()">🚪 Sign out</button>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <div class="page active" id="page-overview">
+      <div class="page-header">
+        <div class="page-title" id="welcomeTitle">Dashboard</div>
+        <div class="page-sub">Your account at a glance.</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Status</div><div class="stat-val c-green" id="ovStatus">—</div></div>
+        <div class="stat-card"><div class="stat-label">Role</div><div class="stat-val c-indigo" id="ovRole">—</div></div>
+        <div class="stat-card"><div class="stat-label">2FA</div><div class="stat-val c-green">Enabled</div></div>
+        <div class="stat-card"><div class="stat-label">Active sessions</div><div class="stat-val" id="ovSessions">—</div></div>
+      </div>
+    </div>
+
+    <div class="page" id="page-sessions">
+      <div class="page-header">
+        <div class="page-title">Active Sessions</div>
+        <div class="page-sub">These are all devices currently logged into your account. Revoke any you don't recognise.</div>
+      </div>
+      <div id="sessionsList"><div class="empty"><div class="spinner"></div></div></div>
+    </div>
+
+    <div class="page" id="page-devices">
+      <div class="page-header">
+        <div class="page-title">Trusted Devices</div>
+        <div class="page-sub">Trusted devices skip the 2FA step for up to 10 days. Revoke any device you no longer use.</div>
+      </div>
+      <div id="devicesList"><div class="empty"><div class="spinner"></div></div></div>
+    </div>
+
+    <div class="page" id="page-profile">
+      <div class="page-header">
+        <div class="page-title">Profile</div>
+        <div class="page-sub">Your account details and security settings.</div>
+      </div>
+
+      <div class="table-card" style="padding:1.5rem; max-width:460px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
+          <div>
+            <div class="stat-label" style="margin-bottom:0.4rem">Username</div>
+            <input class="search-input" id="profUser" disabled style="width:100%" />
+          </div>
+          <div>
+            <div class="stat-label" style="margin-bottom:0.4rem">Role</div>
+            <input class="search-input" id="profRole" disabled style="width:100%" />
+          </div>
+        </div>
+        <div style="margin-bottom:1rem">
+          <div class="stat-label" style="margin-bottom:0.4rem">Email</div>
+          <input class="search-input" id="profEmail" disabled style="width:100%" />
+        </div>
+        <div>
+          <div class="stat-label" style="margin-bottom:0.4rem">User ID</div>
+          <input class="search-input" id="profId" disabled style="width:100%" />
+        </div>
+      </div>
+
+      <div class="table-card" style="padding:1.5rem; max-width:460px; margin-top:1.25rem;">
+        <div class="section-heading">🔒 Change Password</div>
+        <div class="section-sub">
+          After changing your password, all active sessions will be invalidated and you'll need to sign in again.
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="cpCurrent">Current Password</label>
+          <input class="form-input" type="password" id="cpCurrent"
+                 autocomplete="current-password" placeholder="Enter your current password" />
+          <div class="field-hint" id="cpCurrentHint">Current password is incorrect.</div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="cpNew">New Password</label>
+          <input class="form-input" type="password" id="cpNew"
+                 autocomplete="new-password" placeholder="Enter new password"
+                 oninput="onNewPwInput()" />
+          <div class="pw-strength-wrap">
+            <div class="pw-strength-track">
+              <div class="pw-strength-bar" id="pwStrengthBar"></div>
+            </div>
+            <div class="pw-strength-label" id="pwStrengthLabel"></div>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="cpConfirm">Confirm New Password</label>
+          <input class="form-input" type="password" id="cpConfirm"
+                 autocomplete="new-password" placeholder="Repeat new password"
+                 oninput="onConfirmInput()" />
+          <div class="field-hint" id="cpConfirmHint">Passwords do not match.</div>
+        </div>
+
+        <div class="server-errors" id="cpServerErrors">
+          <ul id="cpServerErrorList"></ul>
+        </div>
+
+        <button class="btn-primary" id="cpSubmitBtn" onclick="submitChangePassword()" style="width:100%">
+          Update Password
+        </button>
+      </div>
+    </div>
+
+    <div class="page" id="page-users">
+      <div class="page-header">
+        <div class="page-title">User Management</div>
+        <div class="page-sub">Block or unblock user accounts.</div>
+      </div>
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title">All users</span>
+          <input class="search-input" id="userSearch" placeholder="Search username or email..." oninput="filterUsers()" />
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Username</th><th>Email</th>
+              <th>Role</th><th>Status</th><th>Verified</th><th>2FA</th><th>Actions</th><th>Role</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"><tr><td colspan="9" class="empty"><div class="spinner"></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="page-logs">
+      <div class="page-header">
+        <div class="page-title">Audit Logs</div>
+        <div class="page-sub">Full security event log. Filter by action or IP.</div>
+      </div>
+      <div class="filters">
+        <input class="search-input" id="logAction" placeholder="Action (e.g. login_failed)" style="width:240px" oninput="debounce(loadLogs,400)()" />
+        <input class="search-input" id="logIp"     placeholder="IP address"                style="width:180px" oninput="debounce(loadLogs,400)()" />
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Action</th><th>Actor</th><th>Object</th><th>IP</th></tr>
+          </thead>
+          <tbody id="logsBody"><tr><td colspan="5" class="empty"><div class="spinner"></div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager" id="logPager"></div>
+    </div>
+
+    <div class="page" id="page-reserved">
+      <div class="page-header">
+        <div class="page-title">Reserved Usernames</div>
+        <div class="page-sub">These usernames cannot be registered. Add new ones or allow a reserved name by removing it.</div>
+      </div>
+      <div style="display:flex; gap:0.75rem; margin-bottom:1.25rem; max-width:400px;">
+        <input class="search-input" id="newReserved" placeholder="Enter username to reserve..." style="flex:1" />
+        <button class="btn-primary" onclick="addReserved()">Reserve</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>Username</th><th>Added</th><th>Action</th></tr>
+          </thead>
+          <tbody id="reservedBody">
+            <tr><td colspan="3" class="empty"><div class="spinner"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const API = window.location.origin + '/ibu-sssd/api';
+    let me       = null;
+    let allUsers = [];
+    let logPage  = 1;
+    let modalCb  = null;
+
+    function toast(type, title, msg, duration = 5000) {
+      const icons = { success:'✅', error:'❌', warn:'⚠️' };
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `
+        <span class="toast-icon">${icons[type]||'ℹ️'}</span>
+        <div class="toast-body">
+          <div class="toast-title">${title}</div>
+          ${msg ? `<div class="toast-msg">${msg}</div>` : ''}
+        </div>
+        <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+      `;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, duration);
+    }
+
+    function openModal(title, msg, cb, danger = true) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMsg').textContent   = msg;
+      document.getElementById('modal').classList.add('open');
+      const ok = document.getElementById('modalOk');
+      ok.className  = danger ? 'btn-danger' : 'btn-primary';
+      ok.textContent = 'Confirm';
+      modalCb = cb;
+    }
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+      modalCb = null;
+    }
+    document.getElementById('modalOk').onclick = () => { if (modalCb) modalCb(); closeModal(); };
+
+    function nav(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`page-${name}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'sessions') loadSessions();
+      if (name === 'devices')  loadDevices();
+      if (name === 'users')    loadUsers();
+      if (name === 'logs')     loadLogs();
+      if (name === 'reserved') loadReserved();
+    }
+
+    async function init() {
+      try {
+        const res  = await fetch(`${API}/me`, { credentials: 'include' });
+        if (!res.ok) { window.location.href = 'login.html'; return; }
+        const data = await res.json();
+        me = data.user;
+
+        document.getElementById('sidebarName').textContent  = me.username || '—';
+        document.getElementById('sidebarRole').textContent  = me.role     || 'user';
+        document.getElementById('avatarEl').textContent     = (me.username||'?')[0].toUpperCase();
+        document.getElementById('welcomeTitle').textContent = `Welcome, ${me.username}`;
+        document.getElementById('ovStatus').textContent     = 'Active';
+        document.getElementById('ovRole').textContent       = me.role || 'user';
+        document.getElementById('profUser').value           = me.username || '';
+        document.getElementById('profEmail').value          = me.email    || '';
+        document.getElementById('profId').value             = me.sub      || '';
+        document.getElementById('profRole').value           = me.role     || '';
+
+        if (me.role === 'admin') {
+          document.getElementById('adminLabel').style.display  = '';
+          document.getElementById('navUsers').style.display    = '';
+          document.getElementById('navLogs').style.display     = '';
+          document.getElementById('navReserved').style.display = '';
+        }
+
+        loadSessionCount();
+      } catch {
+        window.location.href = 'login.html';
+      }
+    }
+
+    async function loadSessionCount() {
+      try {
+        const res  = await fetch(`${API}/sessions`, { credentials: 'include' });
+        const data = await res.json();
+        document.getElementById('ovSessions').textContent = data.sessions?.length ?? '—';
+      } catch {}
+    }
+
+    async function loadSessions() {
+      const el = document.getElementById('sessionsList');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      try {
+        const res  = await fetch(`${API}/sessions`, { credentials: 'include' });
+        const data = await res.json();
+        if (!data.sessions?.length) {
+          el.innerHTML = '<div class="empty">No active sessions found.</div>';
+          return;
+        }
+        el.innerHTML = data.sessions.map(s => `
+          <div class="session-card">
+            <div>
+              <div class="session-ua">${esc(s.user_agent || 'Unknown device')}</div>
+              <div class="session-meta">
+                IP: ${esc(s.ip || '—')} &nbsp;·&nbsp;
+                Expires: ${new Date(s.expires_at).toLocaleString()}
+              </div>
+            </div>
+            <button class="act-btn revoke" onclick="revokeSession('${s.jti}')">Revoke</button>
+          </div>
+        `).join('');
+      } catch {
+        el.innerHTML = '<div class="empty">Failed to load sessions.</div>';
+      }
+    }
+
+    async function revokeSession(jti) {
+      openModal('Revoke session', 'This will immediately log out that device. Continue?', async () => {
+        try {
+          await fetch(`${API}/sessions/${jti}`, { method:'DELETE', credentials:'include' });
+          toast('success', 'Session revoked', 'That device has been signed out.');
+          loadSessions();
+          loadSessionCount();
+        } catch {
+          toast('error', 'Failed', 'Could not revoke the session.');
+        }
+      });
+    }
+
+    async function loadDevices() {
+      const el = document.getElementById('devicesList');
+      el.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+      try {
+        const res  = await fetch(`${API}/devices`, { credentials: 'include' });
+        const data = await res.json();
+        if (!data.devices?.length) {
+          el.innerHTML = '<div class="empty">No trusted devices. Mark a device as trusted during login to skip 2FA for 10 days.</div>';
+          return;
+        }
+        el.innerHTML = data.devices.map(d => `
+          <div class="session-card">
+            <div>
+              <div class="session-ua">${esc(d.user_agent || 'Unknown device')}</div>
+              <div class="session-meta">
+                IP: ${esc(d.ip || '—')} &nbsp;·&nbsp;
+                Expires: ${new Date(d.expires_at).toLocaleDateString()}
+              </div>
+            </div>
+            <button class="act-btn revoke" onclick="revokeDevice('${d.id}')">Revoke</button>
+          </div>
+        `).join('');
+      } catch {
+        el.innerHTML = '<div class="empty">Failed to load trusted devices.</div>';
+      }
+    }
+
+    async function revokeDevice(id) {
+      openModal('Revoke trusted device', 'This device will need to complete 2FA on next login.', async () => {
+        try {
+          await fetch(`${API}/devices/${id}`, { method:'DELETE', credentials:'include' });
+          toast('success', 'Device revoked', '2FA will be required next time from this device.');
+          loadDevices();
+        } catch {
+          toast('error', 'Failed', 'Could not revoke the device.');
+        }
+      });
+    }
+
+    function pwScore(pw) {
+      let s = 0;
+      if (pw.length >= 8)       s++;
+      if (pw.length >= 12)      s++;
+      if (/[A-Z]/.test(pw))     s++;
+      if (/[a-z]/.test(pw))     s++;
+      if (/\d/.test(pw))        s++;
+      if (/[@$!%*?&]/.test(pw)) s++;
+      return s; 
+    }
+
+    function onNewPwInput() {
+      const pw    = document.getElementById('cpNew').value;
+      const bar   = document.getElementById('pwStrengthBar');
+      const lbl   = document.getElementById('pwStrengthLabel');
+      const score = pwScore(pw);
+
+      if (!pw) {
+        bar.style.width = '0%';
+        bar.style.backgroundColor = 'transparent';
+        lbl.textContent = '';
+        lbl.style.color = '#64748b';
+      } else {
+        const pct = Math.round((score / 6) * 100);
+        bar.style.width = pct + '%';
+        if (score <= 2) {
+          bar.style.backgroundColor = '#ef4444';
+          lbl.textContent = 'Weak'; lbl.style.color = '#ef4444';
+        } else if (score <= 4) {
+          bar.style.backgroundColor = '#f59e0b';
+          lbl.textContent = 'Fair'; lbl.style.color = '#f59e0b';
+        } else {
+          bar.style.backgroundColor = '#22c55e';
+          lbl.textContent = 'Strong'; lbl.style.color = '#22c55e';
+        }
+      }
+      if (document.getElementById('cpConfirm').value) onConfirmInput();
+    }
+
+    function onConfirmInput() {
+      const pw  = document.getElementById('cpNew').value;
+      const pw2 = document.getElementById('cpConfirm').value;
+      const hint = document.getElementById('cpConfirmHint');
+      const input = document.getElementById('cpConfirm');
+      if (pw2 && pw !== pw2) {
+        hint.classList.add('visible');
+        input.classList.add('field-error');
+      } else {
+        hint.classList.remove('visible');
+        input.classList.remove('field-error');
+      }
+    }
+
+    function cpResetFieldErrors() {
+      ['cpCurrent', 'cpNew', 'cpConfirm'].forEach(id => {
+        document.getElementById(id).classList.remove('field-error');
+      });
+      document.getElementById('cpCurrentHint').classList.remove('visible');
+      document.getElementById('cpConfirmHint').classList.remove('visible');
+      const errBox = document.getElementById('cpServerErrors');
+      errBox.classList.remove('visible');
+      document.getElementById('cpServerErrorList').innerHTML = '';
+    }
+
+    async function submitChangePassword() {
+      const currentPassword = document.getElementById('cpCurrent').value;
+      const newPassword     = document.getElementById('cpNew').value;
+      const confirmPassword = document.getElementById('cpConfirm').value;
+      const btn             = document.getElementById('cpSubmitBtn');
+
+      cpResetFieldErrors();
+
+      if (!currentPassword || !newPassword || !confirmPassword) {
+        toast('warn', 'All fields required', 'Please fill in every password field.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        document.getElementById('cpConfirm').classList.add('field-error');
+        document.getElementById('cpConfirmHint').classList.add('visible');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Updating…';
+
+      try {
+        const res  = await fetch(`${API}/auth/change-password`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword })
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch {  }
+
+        if (res.ok && data.success) {
+          toast('success', 'Password updated', 'All sessions invalidated. Redirecting to login…');
+          document.getElementById('cpCurrent').value  = '';
+          document.getElementById('cpNew').value      = '';
+          document.getElementById('cpConfirm').value  = '';
+          document.getElementById('pwStrengthBar').style.width = '0%';
+          document.getElementById('pwStrengthLabel').textContent = '';
+          setTimeout(() => { window.location.href = 'login.html'; }, 1800);
+        } else {
+          const errors = data.errors || [data.message || `Server error ${res.status}.`];
+          if (res.status === 401 && (data.error === 'token_expired' || data.error === 'not_authenticated' || data.error === 'invalid_token')) {
+            toast('warn', 'Session expired', 'Please log in again.');
+            setTimeout(() => { window.location.href = 'login.html'; }, 1500);
+          } else if (res.status === 401) {
+            document.getElementById('cpCurrent').classList.add('field-error');
+            document.getElementById('cpCurrentHint').classList.add('visible');
+          } else {
+            const list = document.getElementById('cpServerErrorList');
+            list.innerHTML = errors.map(e => `<li>${esc(e)}</li>`).join('');
+            document.getElementById('cpServerErrors').classList.add('visible');
+          }
+        }
+      } catch (err) {
+        toast('error', 'Network error', err?.message || 'Could not reach the server.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update Password';
+      }
+    }
+
+    async function loadUsers() {
+      if (me?.role !== 'admin') return;
+      try {
+        const res  = await fetch(`${API}/admin/users`, { credentials: 'include' });
+        const data = await res.json();
+        allUsers = data.users || [];
+        renderUsers(allUsers);
+      } catch {
+        document.getElementById('usersBody').innerHTML =
+          '<tr><td colspan="9" class="empty">Failed to load users.</td></tr>';
+      }
+    }
+
+    function renderUsers(list) {
+      const tb = document.getElementById('usersBody');
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="9" class="empty">No users found.</td></tr>';
+        return;
+      }
+      tb.innerHTML = list.map(u => `
+        <tr>
+          <td style="color:#64748b">${u.id}</td>
+          <td>${esc(u.username)}</td>
+          <td>${esc(u.email)}</td>
+          <td><span class="badge badge-${u.role==='admin'?'admin':'user'}">${u.role||'user'}</span></td>
+          <td><span class="badge badge-${u.is_blocked?'blocked':'active'}">${u.is_blocked?'Blocked':'Active'}</span></td>
+          <td style="color:${u.is_verified?'#22c55e':'#ef4444'}">${u.is_verified?'✓':'✗'}</td>
+          <td style="color:${u.is_2fa_enabled?'#22c55e':'#ef4444'}">${u.is_2fa_enabled?'✓':'✗'}</td>
+          <td>
+            ${u.is_blocked
+              ? `<button class="act-btn unblock" onclick="toggleBlock(${u.id},false,'${esc(u.username)}')">Unblock</button>`
+              : `<button class="act-btn block"   onclick="toggleBlock(${u.id},true,'${esc(u.username)}')">Block</button>`
+            }
+          </td>
+          <td>
+            ${u.role === 'admin'
+              ? `<button class="act-btn" style="color:#f59e0b" onclick="toggleRole(${u.id},'user','${esc(u.username)}')">→ User</button>`
+              : `<button class="act-btn" style="color:#818cf8" onclick="toggleRole(${u.id},'admin','${esc(u.username)}')">→ Admin</button>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterUsers() {
+      const q = document.getElementById('userSearch').value.toLowerCase();
+      renderUsers(allUsers.filter(u =>
+        u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      ));
+    }
+
+    async function toggleBlock(id, block, username) {
+      openModal(
+        block ? 'Block user' : 'Unblock user',
+        `Are you sure you want to ${block ? 'block' : 'unblock'} "${username}"?${block ? ' They will not be able to log in.' : ''}`,
+        async () => {
+          try {
+            await fetch(`${API}/admin/users/${id}/${block?'block':'unblock'}`,
+              { method:'POST', credentials:'include' });
+            toast('success', block?'User blocked':'User unblocked', `${username} has been updated.`);
+            loadUsers();
+          } catch {
+            toast('error', 'Failed', 'Could not update user.');
+          }
+        }
+      );
+    }
+
+    async function toggleRole(id, newRole, username) {
+      const label = newRole === 'admin' ? 'promote to Admin' : 'demote to User';
+      openModal(
+        `Change role`,
+        `Are you sure you want to ${label} "${username}"? This changes what they can access.`,
+        async () => {
+          try {
+            const res = await fetch(`${API}/admin/users/${id}/role`, {
+              method: 'PATCH',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ role: newRole })
+            });
+            if (!res.ok) {
+              const d = await res.json().catch(() => ({}));
+              toast('error', 'Failed', d.message || `Server returned ${res.status}`);
+              return;
+            }
+            toast('success', 'Role updated', `${username} is now ${newRole}.`);
+            loadUsers();
+          } catch (err) {
+            toast('error', 'Failed', err?.message || 'Could not update role.');
+          }
+        }
+      );
+    }
+
+    const debounce = (fn, ms) => {
+      let t;
+      return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+    };
+
+    async function loadLogs() {
+      if (me?.role !== 'admin') return;
+      const action = document.getElementById('logAction').value.trim();
+      const ip     = document.getElementById('logIp').value.trim();
+      const params = new URLSearchParams({ page: logPage, limit: 30 });
+      if (action) params.set('action', action);
+      if (ip)     params.set('ip', ip);
+
+      try {
+        const res  = await fetch(`${API}/admin/logs?${params}`, { credentials:'include' });
+        const data = await res.json();
+        const logs = data.logs || [];
+        const tb   = document.getElementById('logsBody');
+
+        if (!logs.length) {
+          tb.innerHTML = '<tr><td colspan="5" class="empty">No logs found.</td></tr>';
+          document.getElementById('logPager').innerHTML = '';
+          return;
+        }
+
+        tb.innerHTML = logs.map(l => `
+          <tr>
+            <td style="color:#64748b; font-size:0.78rem; white-space:nowrap">
+              ${new Date(l.created_at).toLocaleString()}
+            </td>
+            <td><code style="color:#818cf8; font-size:0.8rem">${esc(l.action)}</code></td>
+            <td style="font-size:0.82rem">${l.actor_id ? `#${l.actor_id} <span style="color:#64748b">(${esc(l.actor_role||'')})</span>` : '<span style="color:#475569">—</span>'}</td>
+            <td style="font-size:0.82rem">${l.object ? `${esc(l.object)}${l.object_id?' #'+l.object_id:''}` : '<span style="color:#475569">—</span>'}</td>
+            <td style="color:#64748b; font-size:0.78rem">${esc(l.ip_address||'—')}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('logPager').innerHTML = `
+          <button class="page-btn" onclick="logPage=Math.max(1,logPage-1);loadLogs()" ${logPage<=1?'disabled':''}>← Prev</button>
+          <span class="page-info">Page ${logPage}</span>
+          <button class="page-btn" onclick="logPage++;loadLogs()" ${logs.length<30?'disabled':''}>Next →</button>
+        `;
+      } catch {
+        document.getElementById('logsBody').innerHTML =
+          '<tr><td colspan="5" class="empty">Failed to load logs.</td></tr>';
+      }
+    }
+
+    function confirmLogout() {
+      openModal('Sign out', 'You will be signed out of this session.', doLogout);
+    }
+    async function doLogout() {
+      try {
+        await fetch(`${API}/auth/logout`, { method:'POST', credentials:'include' });
+      } catch {}
+      toast('success', 'Signed out', 'Redirecting...');
+      setTimeout(() => window.location.href = 'login.html', 1000);
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    init();
+
+    async function loadReserved() {
+      if (me?.role !== 'admin') return;
+      const tb = document.getElementById('reservedBody');
+      tb.innerHTML = '<tr><td colspan="3" class="empty"><div class="spinner"></div></td></tr>';
+      try {
+        const res  = await fetch(`${API}/admin/reserved-usernames`, { credentials: 'include' });
+        const data = await res.json();
+        const list = data.reserved || [];
+        if (!list.length) {
+          tb.innerHTML = '<tr><td colspan="3" class="empty">No reserved usernames.</td></tr>';
+          return;
+        }
+        tb.innerHTML = list.map(r => `
+          <tr>
+            <td><code style="color:#818cf8">${esc(r.username)}</code></td>
+            <td style="color:#64748b; font-size:0.82rem">${new Date(r.created_at).toLocaleDateString()}</td>
+            <td>
+              <button class="act-btn unblock" onclick="allowUsername(${r.id}, '${esc(r.username)}')">Allow</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch {
+        tb.innerHTML = '<tr><td colspan="3" class="empty">Failed to load reserved usernames.</td></tr>';
+      }
+    }
+
+    async function addReserved() {
+      const input    = document.getElementById('newReserved');
+      const username = input.value.trim();
+      if (!username) { toast('warn', 'Enter a username', ''); return; }
+      try {
+        const res  = await fetch(`${API}/admin/reserved-usernames`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+        });
+        const data = await res.json();
+        if (!res.ok) { toast('error', 'Failed', data.message || ''); return; }
+        toast('success', 'Username reserved', `"${username}" is now blocked from registration.`);
+        input.value = '';
+        loadReserved();
+      } catch {
+        toast('error', 'Failed', 'Could not add reserved username.');
+      }
+    }
+
+    async function allowUsername(id, username) {
+      openModal(
+        'Allow username',
+        `"${username}" will be removed from the reserved list and can be registered by anyone.`,
+        async () => {
+          try {
+            await fetch(`${API}/admin/reserved-usernames/${id}`, { method:'DELETE', credentials:'include' });
+            toast('success', 'Username allowed', `"${username}" can now be registered.`);
+            loadReserved();
+          } catch {
+            toast('error', 'Failed', 'Could not remove reserved username.');
+          }
+        }
+      );
+    }
+  </script>
+</body>
+</html>

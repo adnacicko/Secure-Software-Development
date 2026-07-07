@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - IBU SSSD</title>
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .login-card {
+      background: #1e293b;
+      padding: 2rem;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    h1 { color: #f1f5f9; margin-bottom: 0.5rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 1.5rem; font-size: 0.9rem; }
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; color: #cbd5e1; margin-bottom: 0.4rem; font-size: 0.9rem; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #f1f5f9;
+      font-size: 1rem;
+    }
+    .captcha-wrapper { margin: 1rem 0; }
+    .submit-btn {
+      width: 100%;
+      padding: 0.75rem;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .submit-btn:hover { background: #4f46e5; }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #334155;
+    }
+    .divider span { color: #64748b; font-size: 0.8rem; white-space: nowrap; }
+
+    /* SSO buttons */
+    .sso-btn {
+      width: 100%;
+      padding: 0.7rem;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .sso-btn:hover { background: #1e293b; border-color: #6366f1; }
+    .sso-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+    #message { margin-top: 1rem; font-size: 0.9rem; }
+
+    /* 2FA Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      background: #1e293b;
+      padding: 2rem;
+      border-radius: 12px;
+      max-width: 380px;
+      width: 90%;
+    }
+    .modal-card h3 { color: #f1f5f9; margin-bottom: 0.5rem; }
+    .modal-card p { color: #94a3b8; margin-bottom: 1rem; }
+    .modal-card input {
+      width: 100%;
+      padding: 0.6rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #fff;
+      margin-bottom: 1rem;
+      font-size: 1.2rem;
+      text-align: center;
+    }
+    .modal-actions { display: flex; gap: 0.75rem; }
+    .modal-actions button {
+      flex: 1;
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-cancel { background: #334155; color: #fff; }
+    .btn-verify { background: #6366f1; color: #fff; }
+    .btn-verify:hover { background: #4f46e5; }
+    .error-text { color: #ef4444; font-size: 0.85rem; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <h1>Sign In</h1>
+    <p class="subtitle">Enter your credentials to continue</p>
+
+    <button class="sso-btn" id="googleBtn">
+      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      Sign in with Google
+    </button>
+
+    <button class="sso-btn" id="githubBtn">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#f1f5f9">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      Sign in with GitHub
+    </button>
+
+    <div class="divider"><span>or sign in with password</span></div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="identifier">Username or Email</label>
+        <input type="text" id="identifier" name="identifier" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Password" />
+      </div>
+      <div class="captcha-wrapper" id="captchaWrapper" style="display:none;">
+        <div class="h-captcha" data-sitekey="7ea0b28c-396a-4ace-8564-a7705a22075e"></div> 
+      </div>
+      <input type="submit" class="submit-btn" value="Sign In" />
+    </form>
+    <a href="reset-password.html" style="display:block; text-align:right; margin-top:0.5rem; color:#64748b; font-size:0.82rem; text-decoration:none;">Forgot password?</a>
+
+    <div id="message"></div>
+  </div>
+
+  <div id="twofaModal" class="modal-overlay">
+    <div class="modal-card">
+      <h3>Two&#8209;Factor Authentication</h3>
+      <p>Enter the 6&#8209;digit code sent to your device.</p>
+      <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+        <button type="button" id="methodSms"
+          style="flex:1; padding:0.4rem; border-radius:6px; border:1px solid #6366f1;
+                background:rgba(99,102,241,0.15); color:#818cf8; font-size:0.82rem; cursor:pointer;">
+          📱 SMS
+        </button>
+        <button type="button" id="methodEmail"
+          style="flex:1; padding:0.4rem; border-radius:6px; border:1px solid #334155;
+                background:none; color:#94a3b8; font-size:0.82rem; cursor:pointer;">
+          ✉️ Email
+        </button>
+      </div>
+      <p id="twoFaMethodMsg" style="color:#64748b; font-size:0.82rem; margin-bottom:0.75rem;">
+        Code sent to your phone.
+      </p>
+      <div id="recoverySection" style="display:none; margin-bottom:0.75rem;">
+        <input type="text" id="recoveryCodeInput" placeholder="XXXXX-XXXXX"
+          style="width:100%; padding:0.6rem; background:#0f172a; border:1px solid #334155;
+                border-radius:8px; color:#fff; font-size:1rem; text-align:center;
+                letter-spacing:2px; margin-bottom:0;" />
+      </div>
+      <button type="button" id="toggleRecovery"
+        style="background:none; border:none; color:#64748b; font-size:0.78rem;
+              cursor:pointer; margin-bottom:0.5rem; text-decoration:underline;">
+        Use a recovery code instead
+      </button>
+
+      <input type="text" id="twofaCode" maxlength="6" placeholder="000000"
+        autocomplete="one-time-code"
+        style="width:100%; padding:0.6rem; background:#0f172a; border:1px solid #334155;
+               border-radius:8px; color:#fff; font-size:1.4rem; text-align:center;
+               letter-spacing:4px; margin-bottom:0.75rem;" />
+
+      <label style="display:flex; align-items:center; gap:0.5rem; color:#94a3b8; font-size:0.85rem; margin-bottom:0.75rem; cursor:pointer;">
+        <input type="checkbox" id="trustDevice">
+        Trust this device for 10 days
+      </label>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" id="twofaCancel">Cancel</button>
+        <button class="btn-verify" id="twofaSubmit">Verify</button>
+      </div>
+      <div id="twofaError" class="error-text"></div>
+    </div>
+  </div>
+
+  <script>
+  const API = window.location.origin + '/ibu-sssd/api';
+  let pendingPhoneNumber = null;
+  let pendingEmail = null;
+  let selectedMethod = 'sms';
+  let captchaRequired = false;
+  let usingRecovery = false;
+
+  function show2faModal(phone, email, method) {
+    pendingPhoneNumber = phone;
+    pendingEmail = email;
+    selectedMethod = method || 'sms';
+    document.getElementById('twofaModal').classList.add('open');
+    document.getElementById('twofaCode').value = '';
+    document.getElementById('twofaError').textContent = '';
+    document.getElementById('recoverySection').style.display = 'none';
+    document.getElementById('twofaCode').style.display = 'block';
+    document.getElementById('toggleRecovery').textContent = 'Use a recovery code instead';
+    usingRecovery = false;
+    updateMethodUI();
+  }
+
+  function hide2faModal() {
+    document.getElementById('twofaModal').classList.remove('open');
+    pendingPhoneNumber = null;
+    pendingEmail = null;
+  }
+
+  function updateMethodUI() {
+    const smsBtn   = document.getElementById('methodSms');
+    const emailBtn = document.getElementById('methodEmail');
+    const msg      = document.getElementById('twoFaMethodMsg');
+    if (selectedMethod === 'email') {
+      emailBtn.style.borderColor = '#6366f1';
+      emailBtn.style.background  = 'rgba(99,102,241,0.15)';
+      emailBtn.style.color       = '#818cf8';
+      smsBtn.style.borderColor   = '#334155';
+      smsBtn.style.background    = 'none';
+      smsBtn.style.color         = '#94a3b8';
+      msg.textContent = 'Code sent to your email.';
+    } else {
+      smsBtn.style.borderColor   = '#6366f1';
+      smsBtn.style.background    = 'rgba(99,102,241,0.15)';
+      smsBtn.style.color         = '#818cf8';
+      emailBtn.style.borderColor = '#334155';
+      emailBtn.style.background  = 'none';
+      emailBtn.style.color       = '#94a3b8';
+      msg.textContent = 'Code sent to your phone.';
+    }
+  }
+
+  function showCaptcha() {
+    document.getElementById('captchaWrapper').style.display = 'block';
+    captchaRequired = true;
+  }
+  function hideCaptcha() {
+    document.getElementById('captchaWrapper').style.display = 'none';
+    captchaRequired = false;
+  }
+
+  document.getElementById('methodSms').onclick = async () => {
+    if (selectedMethod === 'sms') return;
+    selectedMethod = 'sms';
+    updateMethodUI();
+    await resendCode('sms');
+  };
+
+  document.getElementById('methodEmail').onclick = async () => {
+    if (selectedMethod === 'email') return;
+    selectedMethod = 'email';
+    updateMethodUI();
+    await resendCode('email');
+  };
+
+  async function resendCode(method) {
+    const identifier = document.getElementById('identifier').value;
+    try {
+      const res = await fetch(`${API}/auth/2fa/resend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, twoFaMethod: method })
+      });
+      const data = await res.json();
+      if (data.success && data.data) {
+        if (data.data.email) pendingEmail = data.data.email;
+        if (data.data.phoneNumber) pendingPhoneNumber = data.data.phoneNumber;
+      }
+    } catch (e) {
+      console.error('resendCode error:', e);
+    }
+    document.getElementById('twoFaMethodMsg').textContent =
+      method === 'email' ? 'New code sent to your email.' : 'New code sent to your phone.';
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const identifier = document.getElementById('identifier').value;
+    const password   = document.getElementById('password').value;
+    const captcha    = document.querySelector('[name="h-captcha-response"]')?.value;
+    const msg        = document.getElementById('message');
+
+    msg.textContent = '';
+    msg.style.color = '';
+
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier,
+          password,
+          'h-captcha-response': captcha,
+          twoFaMethod: 'sms'
+        })
+      });
+
+      const data = await res.json();
+
+      if (data.captchaRequired) {
+        showCaptcha();
+      }
+
+      if (data.success) {
+        hideCaptcha();
+        if (data.trustedDevice) {
+          window.location.href = 'dashboard.html';
+          return;
+        }
+        show2faModal(
+          data.data?.phoneNumber || null,
+          data.data?.email || null,
+          data.data?.twoFaMethod || 'sms'
+        );
+      } else if (data.requires2FASetup) {
+        msg.style.color = '#f59e0b';
+        msg.textContent = '2FA not set up. Please contact admin or set up 2FA first.';
+      } else {
+        msg.style.color = '#f87171';
+        msg.textContent = data.errors?.join(', ') || data.message || 'Login failed';
+        if (typeof hcaptcha !== 'undefined') hcaptcha.reset();
+      }
+
+    } catch (err) {
+      console.error(err);
+      msg.style.color = '#f87171';
+      msg.textContent = 'Network error. Please try again.';
+    }
+  });
+
+  document.getElementById('twofaSubmit').onclick = async () => {
+    const errorDiv = document.getElementById('twofaError');
+    errorDiv.textContent = '';
+
+    const code = usingRecovery ? null : document.getElementById('twofaCode').value.trim();
+
+    if (!usingRecovery) {
+      if (!code || !/^\d{6}$/.test(code)) {
+        errorDiv.textContent = 'Please enter a valid 6‑digit code.';
+        return;
+      }
+    }
+
+    try {
+      const body = usingRecovery ? {
+        recoveryCode: document.getElementById('recoveryCodeInput').value.trim(),
+        phoneNumber:  selectedMethod === 'sms'   ? pendingPhoneNumber : null,
+        email:        selectedMethod === 'email' ? pendingEmail       : null,
+        twoFaMethod:  selectedMethod,
+        trustDevice:  document.getElementById('trustDevice').checked
+      } : {
+        phoneNumber:  selectedMethod === 'sms'   ? pendingPhoneNumber : null,
+        email:        selectedMethod === 'email' ? pendingEmail       : null,
+        code,
+        twoFaMethod:  selectedMethod,
+        trustDevice:  document.getElementById('trustDevice').checked
+      };
+
+      const res = await fetch(`${API}/auth/2fa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = 'dashboard.html';
+      } else {
+        errorDiv.textContent = data.message || 'Invalid verification code.';
+      }
+    } catch {
+      errorDiv.textContent = 'Server error. Please try again.';
+    }
+  };
+
+  document.getElementById('twofaCancel').onclick = () => hide2faModal();
+
+  document.getElementById('googleBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('message');
+    try {
+      const res = await fetch(`${API}/google-login`);
+      const data = await res.json();
+      window.location.href = data.authUrl;
+    } catch {
+      msg.style.color = '#f87171';
+      msg.textContent = 'Could not reach the server. Is your backend running?';
+    }
+  });
+
+  document.getElementById('githubBtn').addEventListener('click', async () => {
+    const msg = document.getElementById('message');
+    try {
+      const res = await fetch(`${API}/github-login`);
+      const data = await res.json();
+      window.location.href = data.authUrl;
+    } catch {
+      msg.style.color = '#f87171';
+      msg.textContent = 'Could not reach the server. Is your backend running?';
+    }
+  });
+
+  document.getElementById('toggleRecovery').onclick = () => {
+    usingRecovery = !usingRecovery;
+    document.getElementById('recoverySection').style.display = usingRecovery ? 'block' : 'none';
+    document.getElementById('twofaCode').style.display       = usingRecovery ? 'none'  : 'block';
+    document.getElementById('toggleRecovery').textContent    = usingRecovery
+      ? 'Use SMS/Email code instead'
+      : 'Use a recovery code instead';
+  };
+  </script>
+</body>
+</html>
